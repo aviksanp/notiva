@@ -67,3 +67,37 @@ class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
     expires_in: int
+
+
+class CommunityUpdateRequest(BaseModel):
+    """Payload for updating community metadata by an admin or owner."""
+
+    name: str | None = Field(default=None, min_length=1, max_length=120)
+    description: str | None = None
+    is_private: bool | None = None
+
+
+class CommunityResponse(BaseModel):
+    """Public community representation."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    slug: str
+    description: str | None
+    is_private: bool
+    created_by_id: int | None
+    created_at: datetime
+
+
+class MembershipResponse(BaseModel):
+    """Community membership representation."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    user_id: int
+    community_id: int
+    role: str
+    joined_at: datetime

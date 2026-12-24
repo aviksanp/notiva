@@ -1,13 +1,12 @@
 """Authentication, registration, and JWT login routes."""
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-import jwt
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import Settings
 from app.db import get_db
+from app.dependencies import get_current_active_user, get_current_user  # noqa: F401
 from app.models import User
 from app.schemas import (
     TokenResponse,
@@ -15,49 +14,9 @@ from app.schemas import (
     UserRegisterRequest,
     UserResponse,
 )
-from app.security import (
-    create_access_token,
-    decode_access_token,
-    hash_password,
-    verify_password,
-)
+from app.security import create_access_token, hash_password, verify_password
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
-bearer_scheme = HTTPBearer(auto_error=False)
-
-
-def get_current_user(
-    request: Request,
-    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
-    db: Session = Depends(get_db),
-) -> User:
-    """Resolve and validate the currently authenticated user from a Bearer JWT."""
-    if credentials is None or credentials.scheme.lower() != "bearer":
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Not authenticated",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-
-    settings: Settings = request.app.state.settings
-    try:
-        payload = decode_access_token(credentials.credentials, settings)
-        user_id = int(payload["sub"])
-    except (jwt.PyJWTError, KeyError, TypeError, ValueError) as exc:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or expired access token",
-            headers={"WWW-Authenticate": "Bearer"},
-        ) from exc
-
-    user = db.get(User, user_id)
-    if user is None or not user.is_active:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or expired access token",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    return user
 
 
 @router.post(
@@ -140,8 +99,10 @@ def login_user(
 @router.get(
     "/me",
     response_model=UserResponse,
-    summary="Get the currently authenticated user",
+    summary="Get the currently authenticated active user",
 )
-def read_current_user(current_user: User = Depends(get_current_user)) -> User:
-    """Return the profile of the authenticated user."""
+def read_current_user(
+    current_user: User = Depends(get_current_active_user),
+) -> User:
+    """Return the profile of the authenticated active user."""
     return current_user

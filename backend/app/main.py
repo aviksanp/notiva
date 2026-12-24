@@ -15,6 +15,7 @@ from app.db import (
     get_db,
 )
 from app.routers.auth import router as auth_router
+from app.routers.communities import router as communities_router
 
 logger = logging.getLogger("notiva.api")
 
@@ -71,6 +72,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     application.state.settings = resolved_settings
     application.include_router(auth_router)
+    application.include_router(communities_router)
 
     @application.get(
         "/health",
