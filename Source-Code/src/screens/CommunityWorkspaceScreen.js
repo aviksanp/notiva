@@ -14,10 +14,14 @@ import { EventDetailScreen } from './EventDetailScreen';
 import { EventListScreen } from './EventListScreen';
 import { DirectoryScreen } from './DirectoryScreen';
 import { ResidentProfileScreen } from './ResidentProfileScreen';
+import { IssueListScreen } from './IssueListScreen';
+import { IssueDetailScreen } from './IssueDetailScreen';
+import { ReportIssueScreen } from './ReportIssueScreen';
 
 const MODULES = [
   { key: 'notes', label: 'Notices' },
   { key: 'events', label: 'Events' },
+  { key: 'issues', label: 'Issues' },
   { key: 'members', label: 'Directory' },
   { key: 'settings', label: 'Settings' },
 ];
@@ -33,6 +37,8 @@ export function CommunityWorkspaceScreen({
   const [selectedNoticeId, setSelectedNoticeId] = useState(null);
   const [selectedEventId, setSelectedEventId] = useState(null);
   const [selectedResident, setSelectedResident] = useState(null);
+  const [issueView, setIssueView] = useState('list');
+  const [selectedIssueId, setSelectedIssueId] = useState(null);
 
   const communityName =
     membership.community?.name || `Community #${membership.community_id}`;
@@ -112,6 +118,39 @@ export function CommunityWorkspaceScreen({
             <EventListScreen
               communityId={membership.community_id}
               onSelectEvent={item => setSelectedEventId(item.id)}
+            />
+          )
+        ) : null}
+
+        {activeModule === 'issues' ? (
+          issueView === 'report' ? (
+            <ReportIssueScreen
+              communityId={membership.community_id}
+              onBack={() => setIssueView('list')}
+              onCreated={created => {
+                setSelectedIssueId(created.id);
+                setIssueView('detail');
+              }}
+            />
+          ) : issueView === 'detail' && selectedIssueId !== null ? (
+            <IssueDetailScreen
+              communityId={membership.community_id}
+              issueId={selectedIssueId}
+              membership={membership}
+              user={user}
+              onBack={() => {
+                setSelectedIssueId(null);
+                setIssueView('list');
+              }}
+            />
+          ) : (
+            <IssueListScreen
+              communityId={membership.community_id}
+              onOpenReport={() => setIssueView('report')}
+              onSelectIssue={item => {
+                setSelectedIssueId(item.id);
+                setIssueView('detail');
+              }}
             />
           )
         ) : null}

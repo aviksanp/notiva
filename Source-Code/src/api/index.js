@@ -28,3 +28,9 @@ export {
   registerForEvent,
 } from './eventsApi';
 export { fetchCommunityResidents } from './directoryApi';
+export {
+  fetchCommunityIssues,
+  fetchIssueDetail,
+  reportIssue,
+  updateIssueStatus,
+} from './issuesApi';
