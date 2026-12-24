@@ -1,6 +1,7 @@
 """Pydantic request and response schemas for the Notiva API."""
 
 from datetime import datetime
+from typing import Literal
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 
@@ -248,3 +249,46 @@ class ResidentDirectoryPage(BaseModel):
     total: int
     limit: int
     offset: int
+
+
+class IssueCreateRequest(BaseModel):
+    """Payload for a resident reporting a new issue."""
+
+    title: str = Field(min_length=1, max_length=200)
+    description: str = Field(min_length=1)
+    category: str | None = Field(default=None, max_length=80)
+    priority: Literal["low", "medium", "high"] = "medium"
+
+
+class IssueStatusHistoryResponse(BaseModel):
+    """Single status transition entry in an issue's audit trail."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    issue_id: int
+    changed_by_id: int | None
+    from_status: str | None
+    to_status: str
+    note: str | None
+    created_at: datetime
+    changed_by: AnnouncementAuthorResponse | None = None
+
+
+class IssueResponse(BaseModel):
+    """Resident-reported issue with traceable status history."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    community_id: int
+    reporter_id: int | None
+    title: str
+    description: str
+    category: str | None
+    priority: str
+    status: str
+    created_at: datetime
+    updated_at: datetime
+    reporter: AnnouncementAuthorResponse | None = None
+    status_history: list[IssueStatusHistoryResponse] = []

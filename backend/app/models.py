@@ -45,6 +45,23 @@ class RegistrationStatus(str, Enum):
     CANCELLED = "cancelled"
 
 
+class IssueStatus(str, Enum):
+    """Lifecycle statuses for a resident-reported issue."""
+
+    OPEN = "open"
+    IN_PROGRESS = "in_progress"
+    RESOLVED = "resolved"
+    CLOSED = "closed"
+
+
+class IssuePriority(str, Enum):
+    """Priority levels for a resident-reported issue."""
+
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+
+
 class User(Base):
     """Registered Notiva user account."""
 
@@ -115,6 +132,10 @@ class Community(Base):
         cascade="all, delete-orphan",
     )
     events: Mapped[list["Event"]] = relationship(
+        back_populates="community",
+        cascade="all, delete-orphan",
+    )
+    issues: Mapped[list["Issue"]] = relationship(
         back_populates="community",
         cascade="all, delete-orphan",
     )
@@ -287,3 +308,88 @@ class EventRegistration(Base):
 
     event: Mapped["Event"] = relationship(back_populates="registrations")
     user: Mapped["User"] = relationship()
+
+
+class Issue(Base):
+    """Resident-reported issue within a community."""
+
+    __tablename__ = "issues"
+    __table_args__ = (
+        CheckConstraint(
+            "priority IN ('low', 'medium', 'high')",
+            name="ck_issues_priority",
+        ),
+        CheckConstraint(
+            "status IN ('open', 'in_progress', 'resolved', 'closed')",
+            name="ck_issues_status",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    community_id: Mapped[int] = mapped_column(
+        ForeignKey("communities.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    reporter_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    category: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    priority: Mapped[str] = mapped_column(
+        String(20),
+        default=IssuePriority.MEDIUM.value,
+        server_default=IssuePriority.MEDIUM.value,
+        nullable=False,
+    )
+    status: Mapped[str] = mapped_column(
+        String(20),
+        default=IssueStatus.OPEN.value,
+        server_default=IssueStatus.OPEN.value,
+        nullable=False,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
+
+    community: Mapped["Community"] = relationship(back_populates="issues")
+    reporter: Mapped["User | None"] = relationship(foreign_keys=[reporter_id])
+    status_history: Mapped[list["IssueStatusHistory"]] = relationship(
+        back_populates="issue",
+        cascade="all, delete-orphan",
+        order_by="IssueStatusHistory.created_at.asc(), IssueStatusHistory.id.asc()",
+    )
+
+
+class IssueStatusHistory(Base):
+    """Audit trail entry for every status transition on an issue."""
+
+    __tablename__ = "issue_status_history"
+    __table_args__ = (
+        CheckConstraint(
+            "to_status IN ('open', 'in_progress', 'resolved', 'closed')",
+            name="ck_issue_status_history_to_status",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    issue_id: Mapped[int] = mapped_column(
+        ForeignKey("issues.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    changed_by_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    from_status: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    to_status: Mapped[str] = mapped_column(String(20), nullable=False)
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+    issue: Mapped["Issue"] = relationship(back_populates="status_history")
+    changed_by: Mapped["User | None"] = relationship(foreign_keys=[changed_by_id])
