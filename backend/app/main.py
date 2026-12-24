@@ -1,0 +1,70 @@
+"""FastAPI application entrypoint, startup lifespan, and health endpoint."""
+
+from contextlib import asynccontextmanager
+import logging
+from fastapi import FastAPI
+from pydantic import BaseModel
+
+from app.config import Settings, get_settings
+
+logger = logging.getLogger("notiva.api")
+
+
+class HealthResponse(BaseModel):
+    """Schema returned by the health check endpoint."""
+
+    status: str
+    app: str
+    version: str
+    environment: str
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Handle application startup and shutdown lifecycle events."""
+    settings: Settings = app.state.settings
+    logger.info(
+        "Starting %s v%s (%s)",
+        settings.app_name,
+        settings.app_version,
+        settings.environment,
+    )
+    yield
+    logger.info("Shutting down %s", settings.app_name)
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    """Create and configure the FastAPI application instance."""
+    resolved_settings = settings or get_settings()
+
+    application = FastAPI(
+        title=resolved_settings.app_name,
+        version=resolved_settings.app_version,
+        description="Backend API foundation for Notiva.",
+        debug=resolved_settings.debug,
+        docs_url=resolved_settings.docs_url,
+        redoc_url=resolved_settings.redoc_url,
+        openapi_url=resolved_settings.openapi_url,
+        lifespan=lifespan,
+    )
+    application.state.settings = resolved_settings
+
+    @application.get(
+        "/health",
+        response_model=HealthResponse,
+        tags=["System"],
+        summary="Service health check",
+    )
+    async def health_check() -> HealthResponse:
+        """Return service health and configuration metadata."""
+        return HealthResponse(
+            status="ok",
+            app=resolved_settings.app_name,
+            version=resolved_settings.app_version,
+            environment=resolved_settings.environment,
+        )
+
+    return application
+
+
+app = create_app()

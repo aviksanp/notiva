@@ -1,0 +1,1 @@
+"""Notiva FastAPI backend package."""

@@ -21,3 +21,10 @@
 # OS noise
 .DS_Store
 Thumbs.db
+
+# Python / FastAPI backend
+**/.venv/
+**/__pycache__/
+**/*.pyc
+**/.pytest_cache/
+backend/.env
