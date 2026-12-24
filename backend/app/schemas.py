@@ -229,3 +229,22 @@ class EventAttendeeResponse(BaseModel):
     status: str
     registered_at: datetime
     user: AnnouncementAuthorResponse
+
+
+class ResidentDirectoryEntry(BaseModel):
+    """Privacy-filtered resident profile exposed in a community directory."""
+
+    user_id: int
+    username: str
+    full_name: str | None
+    role: str
+    joined_at: datetime
+
+
+class ResidentDirectoryPage(BaseModel):
+    """Paginated community resident directory response."""
+
+    items: list[ResidentDirectoryEntry]
+    total: int
+    limit: int
+    offset: int
