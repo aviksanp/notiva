@@ -47,3 +47,23 @@ class UserResponse(BaseModel):
     full_name: str | None
     is_active: bool
     created_at: datetime
+
+
+class UserLoginRequest(BaseModel):
+    """Validated payload for user login."""
+
+    email: EmailStr
+    password: str = Field(min_length=1, max_length=72)
+
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, value: EmailStr) -> str:
+        return str(value).strip().lower()
+
+
+class TokenResponse(BaseModel):
+    """JWT access token response returned on successful login."""
+
+    access_token: str
+    token_type: str = "bearer"
+    expires_in: int
