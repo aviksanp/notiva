@@ -307,3 +307,24 @@ class IssueResponse(BaseModel):
     reporter: AnnouncementAuthorResponse | None = None
     assignee: AnnouncementAuthorResponse | None = None
     status_history: list[IssueStatusHistoryResponse] = []
+
+
+class TaskResponse(BaseModel):
+    """Community-scoped task response."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    community_id: int
+    created_by_id: int | None
+    assigned_to_id: int | None
+    issue_id: int | None
+    title: str
+    description: str | None
+    status: str
+    priority: str
+    due_at: datetime | None
+    created_at: datetime
+    updated_at: datetime
+    creator: AnnouncementAuthorResponse | None = None
+    assignee: AnnouncementAuthorResponse | None = None

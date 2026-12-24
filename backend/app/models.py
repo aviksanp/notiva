@@ -62,6 +62,23 @@ class IssuePriority(str, Enum):
     HIGH = "high"
 
 
+class TaskStatus(str, Enum):
+    """Workflow statuses for a community task."""
+
+    TODO = "todo"
+    IN_PROGRESS = "in_progress"
+    DONE = "done"
+    CANCELLED = "cancelled"
+
+
+class TaskPriority(str, Enum):
+    """Priority levels for a community task."""
+
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+
+
 class User(Base):
     """Registered Notiva user account."""
 
@@ -136,6 +153,10 @@ class Community(Base):
         cascade="all, delete-orphan",
     )
     issues: Mapped[list["Issue"]] = relationship(
+        back_populates="community",
+        cascade="all, delete-orphan",
+    )
+    tasks: Mapped[list["Task"]] = relationship(
         back_populates="community",
         cascade="all, delete-orphan",
     )
@@ -397,3 +418,64 @@ class IssueStatusHistory(Base):
 
     issue: Mapped["Issue"] = relationship(back_populates="status_history")
     changed_by: Mapped["User | None"] = relationship(foreign_keys=[changed_by_id])
+
+
+class Task(Base):
+    """Community-scoped operational task."""
+
+    __tablename__ = "tasks"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('todo', 'in_progress', 'done', 'cancelled')",
+            name="ck_tasks_status",
+        ),
+        CheckConstraint(
+            "priority IN ('low', 'medium', 'high')",
+            name="ck_tasks_priority",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    community_id: Mapped[int] = mapped_column(
+        ForeignKey("communities.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    created_by_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    assigned_to_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    issue_id: Mapped[int | None] = mapped_column(
+        ForeignKey("issues.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(
+        String(20),
+        default=TaskStatus.TODO.value,
+        server_default=TaskStatus.TODO.value,
+        nullable=False,
+    )
+    priority: Mapped[str] = mapped_column(
+        String(20),
+        default=TaskPriority.MEDIUM.value,
+        server_default=TaskPriority.MEDIUM.value,
+        nullable=False,
+    )
+    due_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
+
+    community: Mapped["Community"] = relationship(back_populates="tasks")
+    creator: Mapped["User | None"] = relationship(foreign_keys=[created_by_id])
+    assignee: Mapped["User | None"] = relationship(foreign_keys=[assigned_to_id])
+    issue: Mapped["Issue | None"] = relationship(foreign_keys=[issue_id])
