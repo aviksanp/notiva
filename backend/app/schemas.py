@@ -275,6 +275,19 @@ class IssueStatusHistoryResponse(BaseModel):
     changed_by: AnnouncementAuthorResponse | None = None
 
 
+class IssueAssignRequest(BaseModel):
+    """Payload for assigning or unassigning an issue."""
+
+    assigned_to_id: int | None = None
+
+
+class IssueStatusUpdateRequest(BaseModel):
+    """Payload for updating an issue's status with an optional audit note."""
+
+    status: Literal["open", "in_progress", "resolved", "closed"]
+    note: str | None = Field(default=None, max_length=500)
+
+
 class IssueResponse(BaseModel):
     """Resident-reported issue with traceable status history."""
 
@@ -283,6 +296,7 @@ class IssueResponse(BaseModel):
     id: int
     community_id: int
     reporter_id: int | None
+    assigned_to_id: int | None = None
     title: str
     description: str
     category: str | None
@@ -291,4 +305,5 @@ class IssueResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
     reporter: AnnouncementAuthorResponse | None = None
+    assignee: AnnouncementAuthorResponse | None = None
     status_history: list[IssueStatusHistoryResponse] = []

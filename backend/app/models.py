@@ -332,6 +332,9 @@ class Issue(Base):
     reporter_id: Mapped[int | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
     )
+    assigned_to_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=False)
     category: Mapped[str | None] = mapped_column(String(80), nullable=True)
@@ -359,6 +362,7 @@ class Issue(Base):
 
     community: Mapped["Community"] = relationship(back_populates="issues")
     reporter: Mapped["User | None"] = relationship(foreign_keys=[reporter_id])
+    assignee: Mapped["User | None"] = relationship(foreign_keys=[assigned_to_id])
     status_history: Mapped[list["IssueStatusHistory"]] = relationship(
         back_populates="issue",
         cascade="all, delete-orphan",
