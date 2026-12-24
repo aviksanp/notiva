@@ -14,6 +14,7 @@ from app.db import (
     create_session_factory,
     get_db,
 )
+from app.routers.auth import router as auth_router
 
 logger = logging.getLogger("notiva.api")
 
@@ -69,6 +70,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     application.state.settings = resolved_settings
+    application.include_router(auth_router)
 
     @application.get(
         "/health",
