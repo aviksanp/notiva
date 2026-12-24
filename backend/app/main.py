@@ -17,6 +17,7 @@ from app.db import (
 from app.routers.announcements import router as announcements_router
 from app.routers.auth import router as auth_router
 from app.routers.communities import router as communities_router
+from app.routers.events import router as events_router
 from app.routers.users import router as users_router
 
 logger = logging.getLogger("notiva.api")
@@ -76,6 +77,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(auth_router)
     application.include_router(communities_router)
     application.include_router(announcements_router)
+    application.include_router(events_router)
     application.include_router(users_router)
 
     @application.get(

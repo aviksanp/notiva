@@ -160,3 +160,23 @@ class AnnouncementResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
     author: AnnouncementAuthorResponse | None = None
+
+
+class EventResponse(BaseModel):
+    """Community-scoped event response with current user's registration status."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    community_id: int
+    created_by_id: int | None
+    title: str
+    description: str | None
+    location: str | None
+    starts_at: datetime
+    ends_at: datetime | None
+    capacity: int | None
+    created_at: datetime
+    updated_at: datetime
+    registration_status: str | None = None
+    registered_count: int = 0

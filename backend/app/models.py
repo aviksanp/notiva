@@ -8,6 +8,7 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    Integer,
     String,
     Text,
     UniqueConstraint,
@@ -34,6 +35,14 @@ class AnnouncementStatus(str, Enum):
     DRAFT = "draft"
     PUBLISHED = "published"
     ARCHIVED = "archived"
+
+
+class RegistrationStatus(str, Enum):
+    """Allowed registration statuses for a community event."""
+
+    REGISTERED = "registered"
+    WAITLISTED = "waitlisted"
+    CANCELLED = "cancelled"
 
 
 class User(Base):
@@ -102,6 +111,10 @@ class Community(Base):
         cascade="all, delete-orphan",
     )
     announcements: Mapped[list["Announcement"]] = relationship(
+        back_populates="community",
+        cascade="all, delete-orphan",
+    )
+    events: Mapped[list["Event"]] = relationship(
         back_populates="community",
         cascade="all, delete-orphan",
     )
@@ -191,3 +204,80 @@ class Announcement(Base):
 
     community: Mapped["Community"] = relationship(back_populates="announcements")
     author: Mapped["User | None"] = relationship(foreign_keys=[author_id])
+
+
+class Event(Base):
+    """Community-scoped event."""
+
+    __tablename__ = "events"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    community_id: Mapped[int] = mapped_column(
+        ForeignKey("communities.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    created_by_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    location: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    starts_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, index=True
+    )
+    ends_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    capacity: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
+
+    community: Mapped["Community"] = relationship(back_populates="events")
+    creator: Mapped["User | None"] = relationship(foreign_keys=[created_by_id])
+    registrations: Mapped[list["EventRegistration"]] = relationship(
+        back_populates="event",
+        cascade="all, delete-orphan",
+    )
+
+
+class EventRegistration(Base):
+    """User registration for a community event."""
+
+    __tablename__ = "event_registrations"
+    __table_args__ = (
+        UniqueConstraint(
+            "event_id",
+            "user_id",
+            name="uq_event_registrations_event_user",
+        ),
+        CheckConstraint(
+            "status IN ('registered', 'waitlisted', 'cancelled')",
+            name="ck_event_registrations_status",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    event_id: Mapped[int] = mapped_column(
+        ForeignKey("events.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    status: Mapped[str] = mapped_column(
+        String(20),
+        default=RegistrationStatus.REGISTERED.value,
+        server_default=RegistrationStatus.REGISTERED.value,
+        nullable=False,
+    )
+    registered_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+    event: Mapped["Event"] = relationship(back_populates="registrations")
+    user: Mapped["User"] = relationship()

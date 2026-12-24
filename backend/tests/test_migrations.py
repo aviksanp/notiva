@@ -24,12 +24,17 @@ def test_migrations_upgrade_and_downgrade(tmp_path: Path):
             version = conn.execute(
                 text("SELECT version_num FROM alembic_version")
             ).scalar_one()
-        assert version == "0004_announcement_lifecycle"
+        assert version == "0005_events"
 
         table_names = set(inspect(engine).get_table_names())
-        assert {"users", "communities", "memberships", "announcements"}.issubset(
-            table_names
-        )
+        assert {
+            "users",
+            "communities",
+            "memberships",
+            "announcements",
+            "events",
+            "event_registrations",
+        }.issubset(table_names)
 
         command.downgrade(alembic_cfg, "base")
 
@@ -38,6 +43,8 @@ def test_migrations_upgrade_and_downgrade(tmp_path: Path):
         assert "communities" not in table_names_after
         assert "memberships" not in table_names_after
         assert "announcements" not in table_names_after
+        assert "events" not in table_names_after
+        assert "event_registrations" not in table_names_after
 
         with engine.connect() as conn:
             remaining = conn.execute(
