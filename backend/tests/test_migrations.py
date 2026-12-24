@@ -1,13 +1,13 @@
-"""Tests for Alembic migration configuration and initial revision."""
+"""Tests for Alembic migration configuration and schema revisions."""
 
 from pathlib import Path
 
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, inspect, text
 
 
-def test_initial_migration_upgrade_and_downgrade(tmp_path: Path):
+def test_migrations_upgrade_and_downgrade(tmp_path: Path):
     db_file = tmp_path / "notiva_migration_test.db"
     db_url = f"sqlite:///{db_file.as_posix()}"
 
@@ -24,9 +24,17 @@ def test_initial_migration_upgrade_and_downgrade(tmp_path: Path):
             version = conn.execute(
                 text("SELECT version_num FROM alembic_version")
             ).scalar_one()
-        assert version == "0001_initial"
+        assert version == "0002_user_community_membership"
+
+        table_names = set(inspect(engine).get_table_names())
+        assert {"users", "communities", "memberships"}.issubset(table_names)
 
         command.downgrade(alembic_cfg, "base")
+
+        table_names_after = set(inspect(engine).get_table_names())
+        assert "users" not in table_names_after
+        assert "communities" not in table_names_after
+        assert "memberships" not in table_names_after
 
         with engine.connect() as conn:
             remaining = conn.execute(
