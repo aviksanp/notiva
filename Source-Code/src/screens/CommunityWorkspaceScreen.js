@@ -10,9 +10,12 @@ import { AppButton } from '../components';
 import { useTheme } from '../theme';
 import { NoticeDetailScreen } from './NoticeDetailScreen';
 import { NoticeFeedScreen } from './NoticeFeedScreen';
+import { EventDetailScreen } from './EventDetailScreen';
+import { EventListScreen } from './EventListScreen';
 
 const MODULES = [
   { key: 'notes', label: 'Notices' },
+  { key: 'events', label: 'Events' },
   { key: 'members', label: 'Members' },
   { key: 'settings', label: 'Settings' },
 ];
@@ -26,6 +29,7 @@ export function CommunityWorkspaceScreen({
   const { colors, radii, spacing, typography } = useTheme();
   const [activeModule, setActiveModule] = useState('notes');
   const [selectedNoticeId, setSelectedNoticeId] = useState(null);
+  const [selectedEventId, setSelectedEventId] = useState(null);
 
   const communityName =
     membership.community?.name || `Community #${membership.community_id}`;
@@ -90,6 +94,21 @@ export function CommunityWorkspaceScreen({
             <NoticeFeedScreen
               communityId={membership.community_id}
               onSelectNotice={item => setSelectedNoticeId(item.id)}
+            />
+          )
+        ) : null}
+
+        {activeModule === 'events' ? (
+          selectedEventId !== null ? (
+            <EventDetailScreen
+              communityId={membership.community_id}
+              eventId={selectedEventId}
+              onBack={() => setSelectedEventId(null)}
+            />
+          ) : (
+            <EventListScreen
+              communityId={membership.community_id}
+              onSelectEvent={item => setSelectedEventId(item.id)}
             />
           )
         ) : null}

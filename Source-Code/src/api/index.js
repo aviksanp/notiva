@@ -21,3 +21,9 @@ export {
   fetchAnnouncementDetail,
   fetchCommunityAnnouncements,
 } from './announcementsApi';
+export {
+  cancelEventRegistration,
+  fetchCommunityEvents,
+  fetchEventDetail,
+  registerForEvent,
+} from './eventsApi';
