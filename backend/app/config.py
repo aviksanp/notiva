@@ -17,6 +17,12 @@ class Settings(BaseSettings):
     redoc_url: str = "/redoc"
     openapi_url: str = "/openapi.json"
 
+    database_url: str = "postgresql+psycopg://postgres:postgres@localhost:5432/notiva"
+    db_echo: bool = False
+    db_pool_pre_ping: bool = True
+    db_pool_size: int = 5
+    db_max_overflow: int = 10
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

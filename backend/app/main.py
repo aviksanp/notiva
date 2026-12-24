@@ -1,17 +1,25 @@
-"""FastAPI application entrypoint, startup lifespan, and health endpoint."""
+"""FastAPI application entrypoint, startup lifespan, and health endpoints."""
 
 from contextlib import asynccontextmanager
 import logging
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, HTTPException, status
 from pydantic import BaseModel
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
 
 from app.config import Settings, get_settings
+from app.db import (
+    check_database_connection,
+    create_db_engine,
+    create_session_factory,
+    get_db,
+)
 
 logger = logging.getLogger("notiva.api")
 
 
 class HealthResponse(BaseModel):
-    """Schema returned by the health check endpoint."""
+    """Schema returned by the service health check endpoint."""
 
     status: str
     app: str
@@ -19,9 +27,16 @@ class HealthResponse(BaseModel):
     environment: str
 
 
+class DatabaseHealthResponse(BaseModel):
+    """Schema returned by the database health check endpoint."""
+
+    status: str
+    database: str
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Handle application startup and shutdown lifecycle events."""
+    """Manage database engine and session factory across app startup/shutdown."""
     settings: Settings = app.state.settings
     logger.info(
         "Starting %s v%s (%s)",
@@ -29,8 +44,14 @@ async def lifespan(app: FastAPI):
         settings.app_version,
         settings.environment,
     )
-    yield
-    logger.info("Shutting down %s", settings.app_name)
+    engine = create_db_engine(settings)
+    app.state.db_engine = engine
+    app.state.session_factory = create_session_factory(engine)
+    try:
+        yield
+    finally:
+        logger.info("Shutting down %s; disposing database engine", settings.app_name)
+        engine.dispose()
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -63,6 +84,33 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             version=resolved_settings.app_version,
             environment=resolved_settings.environment,
         )
+
+    @application.get(
+        "/health/db",
+        response_model=DatabaseHealthResponse,
+        tags=["System"],
+        summary="Database connectivity health check",
+    )
+    async def database_health_check(
+        db: Session = Depends(get_db),
+    ) -> DatabaseHealthResponse:
+        """Verify PostgreSQL connectivity using a request-scoped session."""
+        try:
+            connected = check_database_connection(db)
+        except SQLAlchemyError as exc:
+            logger.warning("Database health check failed: %s", exc)
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Database connection failed",
+            ) from exc
+
+        if not connected:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Database health check returned unexpected result",
+            )
+
+        return DatabaseHealthResponse(status="ok", database="connected")
 
     return application
 
