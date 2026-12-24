@@ -101,3 +101,16 @@ class MembershipResponse(BaseModel):
     community_id: int
     role: str
     joined_at: datetime
+
+
+class UserMembershipResponse(BaseModel):
+    """Community membership with embedded community details for the signed-in user."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    user_id: int
+    community_id: int
+    role: str
+    joined_at: datetime
+    community: CommunityResponse
