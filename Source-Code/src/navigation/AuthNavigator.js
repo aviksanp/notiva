@@ -5,6 +5,7 @@
  */
 
 import React, { useState } from 'react';
+import { useAuth } from '../context/AuthContext';
 import { RegisterScreen } from '../screens/RegisterScreen';
 import { SignInScreen } from '../screens/SignInScreen';
 
@@ -14,12 +15,16 @@ export function AuthNavigator({
   onRegister,
 }) {
   const [route, setRoute] = useState(initialRoute);
+  const auth = useAuth();
+
+  const handleSignIn = onSignIn || auth?.signIn;
+  const handleRegister = onRegister || auth?.register;
 
   if (route === 'register') {
     return (
       <RegisterScreen
         onNavigateToSignIn={() => setRoute('signIn')}
-        onRegister={onRegister}
+        onRegister={handleRegister}
       />
     );
   }
@@ -27,7 +32,7 @@ export function AuthNavigator({
   return (
     <SignInScreen
       onNavigateToRegister={() => setRoute('register')}
-      onSignIn={onSignIn}
+      onSignIn={handleSignIn}
     />
   );
 }
