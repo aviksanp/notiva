@@ -1,0 +1,19 @@
+/**
+ * Shared API client, error utilities, and service exports.
+ *
+ * @format
+ */
+
+export {
+  apiClient,
+  clearAuthToken,
+  configureApiClient,
+  setAuthToken,
+} from './client';
+export { ApiError, normalizeApiError } from './errors';
+export {
+  fetchCurrentUser,
+  fetchMyMemberships,
+  loginAccount,
+  registerAccount,
+} from './authApi';
