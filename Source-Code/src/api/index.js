@@ -17,3 +17,7 @@ export {
   loginAccount,
   registerAccount,
 } from './authApi';
+export {
+  fetchAnnouncementDetail,
+  fetchCommunityAnnouncements,
+} from './announcementsApi';

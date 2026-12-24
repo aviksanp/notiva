@@ -8,9 +8,11 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AppButton } from '../components';
 import { useTheme } from '../theme';
+import { NoticeDetailScreen } from './NoticeDetailScreen';
+import { NoticeFeedScreen } from './NoticeFeedScreen';
 
 const MODULES = [
-  { key: 'notes', label: 'Notes' },
+  { key: 'notes', label: 'Notices' },
   { key: 'members', label: 'Members' },
   { key: 'settings', label: 'Settings' },
 ];
@@ -23,6 +25,7 @@ export function CommunityWorkspaceScreen({
 }) {
   const { colors, radii, spacing, typography } = useTheme();
   const [activeModule, setActiveModule] = useState('notes');
+  const [selectedNoticeId, setSelectedNoticeId] = useState(null);
 
   const communityName =
     membership.community?.name || `Community #${membership.community_id}`;
@@ -77,28 +80,18 @@ export function CommunityWorkspaceScreen({
       <ScrollView
         contentContainerStyle={[styles.body, { padding: spacing.xl }]}>
         {activeModule === 'notes' ? (
-          <View
-            testID="module-notes"
-            style={[
-              styles.moduleCard,
-              {
-                backgroundColor: colors.surface,
-                borderColor: colors.border,
-                borderRadius: radii.lg,
-                padding: spacing.lg,
-              },
-            ]}>
-            <Text style={[typography.h2, { color: colors.textPrimary }]}>
-              Community Notes
-            </Text>
-            <Text
-              style={[
-                typography.body,
-                { color: colors.textSecondary, marginTop: spacing.sm },
-              ]}>
-              Viewing notes scoped to {communityName}.
-            </Text>
-          </View>
+          selectedNoticeId !== null ? (
+            <NoticeDetailScreen
+              communityId={membership.community_id}
+              noticeId={selectedNoticeId}
+              onBack={() => setSelectedNoticeId(null)}
+            />
+          ) : (
+            <NoticeFeedScreen
+              communityId={membership.community_id}
+              onSelectNotice={item => setSelectedNoticeId(item.id)}
+            />
+          )
         ) : null}
 
         {activeModule === 'members' ? (
