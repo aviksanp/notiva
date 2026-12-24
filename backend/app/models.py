@@ -93,6 +93,10 @@ class Community(Base):
         back_populates="community",
         cascade="all, delete-orphan",
     )
+    announcements: Mapped[list["Announcement"]] = relationship(
+        back_populates="community",
+        cascade="all, delete-orphan",
+    )
 
 
 class Membership(Base):
@@ -130,3 +134,34 @@ class Membership(Base):
 
     user: Mapped["User"] = relationship(back_populates="memberships")
     community: Mapped["Community"] = relationship(back_populates="memberships")
+
+
+class Announcement(Base):
+    """Community-scoped announcement posted for members."""
+
+    __tablename__ = "announcements"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    community_id: Mapped[int] = mapped_column(
+        ForeignKey("communities.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    author_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    is_pinned: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=false(), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
+
+    community: Mapped["Community"] = relationship(back_populates="announcements")
+    author: Mapped["User | None"] = relationship(foreign_keys=[author_id])

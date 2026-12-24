@@ -114,3 +114,29 @@ class UserMembershipResponse(BaseModel):
     role: str
     joined_at: datetime
     community: CommunityResponse
+
+
+class AnnouncementAuthorResponse(BaseModel):
+    """Public author summary embedded in announcement responses."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    username: str
+    full_name: str | None
+
+
+class AnnouncementResponse(BaseModel):
+    """Community-scoped announcement response."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    community_id: int
+    author_id: int | None
+    title: str
+    body: str
+    is_pinned: bool
+    created_at: datetime
+    updated_at: datetime
+    author: AnnouncementAuthorResponse | None = None
