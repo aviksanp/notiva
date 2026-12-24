@@ -28,6 +28,14 @@ class MembershipRole(str, Enum):
     MEMBER = "member"
 
 
+class AnnouncementStatus(str, Enum):
+    """Lifecycle status for a community announcement."""
+
+    DRAFT = "draft"
+    PUBLISHED = "published"
+    ARCHIVED = "archived"
+
+
 class User(Base):
     """Registered Notiva user account."""
 
@@ -140,6 +148,12 @@ class Announcement(Base):
     """Community-scoped announcement posted for members."""
 
     __tablename__ = "announcements"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('draft', 'published', 'archived')",
+            name="ck_announcements_status",
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     community_id: Mapped[int] = mapped_column(
@@ -150,8 +164,20 @@ class Announcement(Base):
     )
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     body: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(20),
+        default=AnnouncementStatus.DRAFT.value,
+        server_default=AnnouncementStatus.DRAFT.value,
+        nullable=False,
+    )
     is_pinned: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default=false(), nullable=False
+    )
+    published_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    archived_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False

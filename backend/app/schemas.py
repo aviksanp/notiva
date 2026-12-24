@@ -126,6 +126,23 @@ class AnnouncementAuthorResponse(BaseModel):
     full_name: str | None
 
 
+class AnnouncementCreateRequest(BaseModel):
+    """Payload for creating a community announcement."""
+
+    title: str = Field(min_length=1, max_length=200)
+    body: str = Field(min_length=1)
+    is_pinned: bool = False
+    publish: bool = False
+
+
+class AnnouncementUpdateRequest(BaseModel):
+    """Payload for editing an existing community announcement."""
+
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    body: str | None = Field(default=None, min_length=1)
+    is_pinned: bool | None = None
+
+
 class AnnouncementResponse(BaseModel):
     """Community-scoped announcement response."""
 
@@ -136,7 +153,10 @@ class AnnouncementResponse(BaseModel):
     author_id: int | None
     title: str
     body: str
+    status: str
     is_pinned: bool
+    published_at: datetime | None
+    archived_at: datetime | None
     created_at: datetime
     updated_at: datetime
     author: AnnouncementAuthorResponse | None = None
