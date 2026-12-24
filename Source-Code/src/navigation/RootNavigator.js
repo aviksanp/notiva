@@ -7,8 +7,8 @@
 import React from 'react';
 import { LoadingIndicator } from '../components';
 import { useAuth } from '../context/AuthContext';
-import { HomeScreen } from '../screens/HomeScreen';
 import { AuthNavigator } from './AuthNavigator';
+import { MainNavigator } from './MainNavigator';
 
 export function RootNavigator() {
   const { user, restoring, isAuthenticated, signOut } = useAuth();
@@ -24,7 +24,7 @@ export function RootNavigator() {
   }
 
   if (isAuthenticated && user) {
-    return <HomeScreen user={user} onSignOut={signOut} />;
+    return <MainNavigator user={user} onSignOut={signOut} />;
   }
 
   return <AuthNavigator />;

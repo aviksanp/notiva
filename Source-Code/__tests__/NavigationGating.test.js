@@ -93,7 +93,7 @@ test('signed-in user reaches HomeScreen with communities and can sign out', asyn
   });
 
   expect(tree.root.findByProps({ testID: 'authenticated-home' })).toBeDefined();
-  expect(tree.root.findByProps({ testID: 'membership-item-10' })).toBeDefined();
+  expect(tree.root.findByProps({ testID: 'select-community-5' })).toBeDefined();
 
   await ReactTestRenderer.act(async () => {
     await tree.root.findByProps({ testID: 'signout-btn' }).props.onPress();
