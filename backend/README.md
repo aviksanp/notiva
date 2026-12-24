@@ -30,6 +30,32 @@ Set `DATABASE_URL` in `backend/.env` (see `.env.example`):
 DATABASE_URL=postgresql+psycopg://postgres:postgres@localhost:5432/notiva
 ```
 
+## Database Creation & Migrations (Alembic)
+
+Create a new PostgreSQL database (first time only):
+
+```powershell
+createdb -U postgres notiva
+# or using psql:
+psql -U postgres -c "CREATE DATABASE notiva;"
+```
+
+Apply migrations to the latest revision:
+
+```powershell
+cd backend
+alembic upgrade head
+```
+
+Useful migration commands:
+
+```powershell
+alembic current                              # Show current DB revision
+alembic history                              # List migration history
+alembic revision --autogenerate -m "message" # Generate a new migration
+alembic downgrade -1                         # Roll back one revision
+```
+
 ## Run Tests
 
 ```powershell
