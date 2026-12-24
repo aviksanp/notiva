@@ -27,3 +27,4 @@ export {
   fetchEventDetail,
   registerForEvent,
 } from './eventsApi';
+export { fetchCommunityResidents } from './directoryApi';

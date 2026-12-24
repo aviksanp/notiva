@@ -12,11 +12,13 @@ import { NoticeDetailScreen } from './NoticeDetailScreen';
 import { NoticeFeedScreen } from './NoticeFeedScreen';
 import { EventDetailScreen } from './EventDetailScreen';
 import { EventListScreen } from './EventListScreen';
+import { DirectoryScreen } from './DirectoryScreen';
+import { ResidentProfileScreen } from './ResidentProfileScreen';
 
 const MODULES = [
   { key: 'notes', label: 'Notices' },
   { key: 'events', label: 'Events' },
-  { key: 'members', label: 'Members' },
+  { key: 'members', label: 'Directory' },
   { key: 'settings', label: 'Settings' },
 ];
 
@@ -30,6 +32,7 @@ export function CommunityWorkspaceScreen({
   const [activeModule, setActiveModule] = useState('notes');
   const [selectedNoticeId, setSelectedNoticeId] = useState(null);
   const [selectedEventId, setSelectedEventId] = useState(null);
+  const [selectedResident, setSelectedResident] = useState(null);
 
   const communityName =
     membership.community?.name || `Community #${membership.community_id}`;
@@ -114,28 +117,17 @@ export function CommunityWorkspaceScreen({
         ) : null}
 
         {activeModule === 'members' ? (
-          <View
-            testID="module-members"
-            style={[
-              styles.moduleCard,
-              {
-                backgroundColor: colors.surface,
-                borderColor: colors.border,
-                borderRadius: radii.lg,
-                padding: spacing.lg,
-              },
-            ]}>
-            <Text style={[typography.h2, { color: colors.textPrimary }]}>
-              Members
-            </Text>
-            <Text
-              style={[
-                typography.body,
-                { color: colors.textSecondary, marginTop: spacing.sm },
-              ]}>
-              Signed in as {user.username} ({membership.role}).
-            </Text>
-          </View>
+          selectedResident ? (
+            <ResidentProfileScreen
+              resident={selectedResident}
+              onBack={() => setSelectedResident(null)}
+            />
+          ) : (
+            <DirectoryScreen
+              communityId={membership.community_id}
+              onSelectResident={item => setSelectedResident(item)}
+            />
+          )
         ) : null}
 
         {activeModule === 'settings' ? (
