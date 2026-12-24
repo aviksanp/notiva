@@ -162,6 +162,28 @@ class AnnouncementResponse(BaseModel):
     author: AnnouncementAuthorResponse | None = None
 
 
+class EventCreateRequest(BaseModel):
+    """Payload for creating a community event."""
+
+    title: str = Field(min_length=1, max_length=200)
+    description: str | None = None
+    location: str | None = Field(default=None, max_length=255)
+    starts_at: datetime
+    ends_at: datetime | None = None
+    capacity: int | None = Field(default=None, ge=1)
+
+
+class EventUpdateRequest(BaseModel):
+    """Payload for updating a community event."""
+
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    description: str | None = None
+    location: str | None = Field(default=None, max_length=255)
+    starts_at: datetime | None = None
+    ends_at: datetime | None = None
+    capacity: int | None = Field(default=None, ge=1)
+
+
 class EventResponse(BaseModel):
     """Community-scoped event response with current user's registration status."""
 
@@ -176,7 +198,34 @@ class EventResponse(BaseModel):
     starts_at: datetime
     ends_at: datetime | None
     capacity: int | None
+    is_cancelled: bool = False
+    cancelled_at: datetime | None = None
     created_at: datetime
     updated_at: datetime
     registration_status: str | None = None
     registered_count: int = 0
+
+
+class EventRegistrationResponse(BaseModel):
+    """Event registration status response."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    event_id: int
+    user_id: int
+    status: str
+    registered_at: datetime
+
+
+class EventAttendeeResponse(BaseModel):
+    """Attendee entry returned to event organizers."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    event_id: int
+    user_id: int
+    status: str
+    registered_at: datetime
+    user: AnnouncementAuthorResponse

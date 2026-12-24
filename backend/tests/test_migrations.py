@@ -24,7 +24,7 @@ def test_migrations_upgrade_and_downgrade(tmp_path: Path):
             version = conn.execute(
                 text("SELECT version_num FROM alembic_version")
             ).scalar_one()
-        assert version == "0005_events"
+        assert version == "0006_event_cancellation"
 
         table_names = set(inspect(engine).get_table_names())
         assert {
