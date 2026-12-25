@@ -309,6 +309,38 @@ class IssueResponse(BaseModel):
     status_history: list[IssueStatusHistoryResponse] = []
 
 
+class TaskCreateRequest(BaseModel):
+    """Payload for creating a community task."""
+
+    title: str = Field(min_length=1, max_length=200)
+    description: str | None = None
+    priority: Literal["low", "medium", "high"] = "medium"
+    due_at: datetime | None = None
+    assigned_to_id: int | None = None
+    issue_id: int | None = None
+
+
+class TaskUpdateRequest(BaseModel):
+    """Payload for editing community task metadata."""
+
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    description: str | None = None
+    priority: Literal["low", "medium", "high"] | None = None
+    due_at: datetime | None = None
+
+
+class TaskAssignRequest(BaseModel):
+    """Payload for assigning or unassigning a task."""
+
+    assigned_to_id: int | None = None
+
+
+class TaskStatusUpdateRequest(BaseModel):
+    """Payload for updating a task's workflow status."""
+
+    status: Literal["todo", "in_progress", "done", "cancelled"]
+
+
 class TaskResponse(BaseModel):
     """Community-scoped task response."""
 
