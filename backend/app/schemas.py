@@ -360,3 +360,46 @@ class TaskResponse(BaseModel):
     updated_at: datetime
     creator: AnnouncementAuthorResponse | None = None
     assignee: AnnouncementAuthorResponse | None = None
+
+
+class DeviceTokenRegisterRequest(BaseModel):
+    """Payload for registering a mobile device push token."""
+
+    token: str = Field(min_length=1, max_length=255)
+    platform: Literal["android", "ios"]
+
+
+class DeviceTokenResponse(BaseModel):
+    """Registered device token response."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    user_id: int
+    token: str
+    platform: str
+    is_active: bool
+    created_at: datetime
+    updated_at: datetime
+
+
+class NotificationResponse(BaseModel):
+    """In-app notification response."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    user_id: int
+    community_id: int | None
+    type: str
+    title: str
+    body: str
+    is_read: bool
+    read_at: datetime | None
+    created_at: datetime
+
+
+class NotificationsReadAllResponse(BaseModel):
+    """Summary returned when marking all notifications as read."""
+
+    updated: int

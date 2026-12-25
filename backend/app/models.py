@@ -79,6 +79,13 @@ class TaskPriority(str, Enum):
     HIGH = "high"
 
 
+class DevicePlatform(str, Enum):
+    """Supported mobile push platforms."""
+
+    ANDROID = "android"
+    IOS = "ios"
+
+
 class User(Base):
     """Registered Notiva user account."""
 
@@ -479,3 +486,68 @@ class Task(Base):
     creator: Mapped["User | None"] = relationship(foreign_keys=[created_by_id])
     assignee: Mapped["User | None"] = relationship(foreign_keys=[assigned_to_id])
     issue: Mapped["Issue | None"] = relationship(foreign_keys=[issue_id])
+
+
+class DeviceToken(Base):
+    """Registered push notification token for a user's mobile device."""
+
+    __tablename__ = "device_tokens"
+    __table_args__ = (
+        UniqueConstraint("token", name="uq_device_tokens_token"),
+        CheckConstraint(
+            "platform IN ('android', 'ios')",
+            name="ck_device_tokens_platform",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    token: Mapped[str] = mapped_column(String(255), nullable=False)
+    platform: Mapped[str] = mapped_column(String(20), nullable=False)
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default=true(), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
+
+    user: Mapped["User"] = relationship()
+
+
+class Notification(Base):
+    """In-app notification delivered to a user."""
+
+    __tablename__ = "notifications"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    community_id: Mapped[int | None] = mapped_column(
+        ForeignKey("communities.id", ondelete="CASCADE"), nullable=True, index=True
+    )
+    type: Mapped[str] = mapped_column(
+        String(50), default="general", server_default="general", nullable=False
+    )
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    is_read: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=false(), nullable=False, index=True
+    )
+    read_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+    user: Mapped["User"] = relationship()
+    community: Mapped["Community | None"] = relationship()
