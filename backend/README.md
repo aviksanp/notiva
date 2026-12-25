@@ -116,3 +116,9 @@ Interactive API documentation and health endpoints:
 cd backend
 .\.venv\Scripts\pytest.exe -v
 ```
+
+---
+
+## Production Deployment
+
+See [DEPLOYMENT.md](DEPLOYMENT.md) for HTTPS (Caddy), secrets management, Alembic migrations, health checks, PostgreSQL backups, and operational logging.

@@ -12,7 +12,7 @@ import app.models  # noqa: F401
 config = context.config
 
 if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 # Allow tests or CLI callers to override sqlalchemy.url explicitly; otherwise load from Settings.
 configured_url = config.get_main_option("sqlalchemy.url")

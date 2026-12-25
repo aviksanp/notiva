@@ -26,12 +26,29 @@ class Settings(BaseSettings):
     jwt_secret_key: str = "change-me-in-production-use-at-least-32-bytes"
     jwt_algorithm: str = "HS256"
     jwt_access_token_expire_minutes: int = 30
+    log_level: str = "INFO"
 
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
     )
+
+
+DEFAULT_DEV_JWT_SECRET = "change-me-in-production-use-at-least-32-bytes"
+
+
+def validate_production_settings(settings: Settings) -> None:
+    """Fail fast if production mode is started with unsafe default secrets."""
+    if settings.environment.lower() == "production":
+        if (
+            not settings.jwt_secret_key
+            or settings.jwt_secret_key == DEFAULT_DEV_JWT_SECRET
+            or len(settings.jwt_secret_key) < 32
+        ):
+            raise ValueError(
+                "Production environment requires a strong JWT_SECRET_KEY (at least 32 characters)"
+            )
 
 
 @lru_cache

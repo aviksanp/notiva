@@ -2,12 +2,13 @@
 
 from contextlib import asynccontextmanager
 import logging
-from fastapi import Depends, FastAPI, HTTPException, status
+import time
+from fastapi import Depends, FastAPI, HTTPException, Request, status
 from pydantic import BaseModel
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.config import Settings, get_settings
+from app.config import Settings, get_settings, validate_production_settings
 from app.db import (
     check_database_connection,
     create_db_engine,
@@ -67,6 +68,14 @@ async def lifespan(app: FastAPI):
 def create_app(settings: Settings | None = None) -> FastAPI:
     """Create and configure the FastAPI application instance."""
     resolved_settings = settings or get_settings()
+    validate_production_settings(resolved_settings)
+    log_level = getattr(logging, resolved_settings.log_level.upper(), logging.INFO)
+    logging.basicConfig(
+        level=log_level,
+        format="%(asctime)s %(levelname)s [%(name)s] %(message)s",
+    )
+    logger.disabled = False
+    logger.setLevel(log_level)
 
     application = FastAPI(
         title=resolved_settings.app_name,
@@ -80,6 +89,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     application.state.settings = resolved_settings
     application.state.push_dispatcher = LoggingPushDispatcher()
+
+    @application.middleware("http")
+    async def log_requests(request: Request, call_next):
+        start = time.perf_counter()
+        response = await call_next(request)
+        duration_ms = round((time.perf_counter() - start) * 1000, 2)
+        logger.info(
+            "%s %s -> %s (%.2fms)",
+            request.method,
+            request.url.path,
+            response.status_code,
+            duration_ms,
+        )
+        return response
     application.include_router(auth_router)
     application.include_router(communities_router)
     application.include_router(announcements_router)
