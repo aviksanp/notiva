@@ -17,11 +17,14 @@ import { ResidentProfileScreen } from './ResidentProfileScreen';
 import { IssueListScreen } from './IssueListScreen';
 import { IssueDetailScreen } from './IssueDetailScreen';
 import { ReportIssueScreen } from './ReportIssueScreen';
+import { TaskDetailScreen } from './TaskDetailScreen';
+import { TaskListScreen } from './TaskListScreen';
 
 const MODULES = [
   { key: 'notes', label: 'Notices' },
   { key: 'events', label: 'Events' },
   { key: 'issues', label: 'Issues' },
+  { key: 'tasks', label: 'Tasks' },
   { key: 'members', label: 'Directory' },
   { key: 'settings', label: 'Settings' },
 ];
@@ -39,6 +42,7 @@ export function CommunityWorkspaceScreen({
   const [selectedResident, setSelectedResident] = useState(null);
   const [issueView, setIssueView] = useState('list');
   const [selectedIssueId, setSelectedIssueId] = useState(null);
+  const [selectedTaskId, setSelectedTaskId] = useState(null);
 
   const communityName =
     membership.community?.name || `Community #${membership.community_id}`;
@@ -151,6 +155,23 @@ export function CommunityWorkspaceScreen({
                 setSelectedIssueId(item.id);
                 setIssueView('detail');
               }}
+            />
+          )
+        ) : null}
+
+        {activeModule === 'tasks' ? (
+          selectedTaskId !== null ? (
+            <TaskDetailScreen
+              communityId={membership.community_id}
+              taskId={selectedTaskId}
+              membership={membership}
+              user={user}
+              onBack={() => setSelectedTaskId(null)}
+            />
+          ) : (
+            <TaskListScreen
+              communityId={membership.community_id}
+              onSelectTask={item => setSelectedTaskId(item.id)}
             />
           )
         ) : null}

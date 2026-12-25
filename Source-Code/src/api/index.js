@@ -34,3 +34,9 @@ export {
   reportIssue,
   updateIssueStatus,
 } from './issuesApi';
+export {
+  assignCommunityTask,
+  fetchCommunityTasks,
+  fetchTaskDetail,
+  updateCommunityTaskStatus,
+} from './tasksApi';
