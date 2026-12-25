@@ -78,3 +78,51 @@ npm run ios                # Build & run on iOS simulator (macOS)
 npm test -- --watchAll=false
 npm run lint
 ```
+
+---
+
+## Release Preparation, Signing & Native Builds
+
+### 1. Pre-Release Checklist
+
+- Run `npm test -- --watchAll=false` and `npm run lint` to verify all checks pass.
+- Point the app to your production API URL (via `NOTIVA_API_URL` / `src/config/env.js`).
+- Confirm Firebase config files (`android/app/google-services.json` and `ios/Notiva/GoogleService-Info.plist`) are present locally.
+- Bump version numbers:
+  - **Android**: `versionCode` and `versionName` in `Source-Code/android/app/build.gradle`.
+  - **iOS**: `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in Xcode (`Notiva` target → General).
+
+### 2. Android Release Build & Signing (Gradle)
+
+1. **Generate a release keystore** (keep the `.keystore` file and passwords out of git):
+   ```powershell
+   keytool -genkeypair -v -storetype PKCS12 -keystore notiva-release.keystore -alias notiva-key -keyalg RSA -keysize 2048 -validity 10000
+   ```
+2. **Configure release signing**:
+   - Place `notiva-release.keystore` in `Source-Code/android/app/` (ensure it is gitignored).
+   - Add `NOTIVA_UPLOAD_STORE_FILE`, `NOTIVA_UPLOAD_KEY_ALIAS`, `NOTIVA_UPLOAD_STORE_PASSWORD`, and `NOTIVA_UPLOAD_KEY_PASSWORD` to your local `~/.gradle/gradle.properties` (or untracked `android/gradle.properties`).
+   - Update `signingConfigs` and `buildTypes.release.signingConfig` in `Source-Code/android/app/build.gradle` to use `signingConfigs.release` instead of the default `signingConfigs.debug` placeholder.
+3. **Build the release APK and AAB**:
+   ```powershell
+   cd Source-Code/android
+   .\gradlew.bat assembleRelease   # APK: android/app/build/outputs/apk/release/app-release.apk
+   .\gradlew.bat bundleRelease     # AAB: android/app/build/outputs/bundle/release/app-release.aab
+   ```
+
+### 3. iOS Release Build & Signing (Xcode, macOS only)
+
+1. **Install CocoaPods dependencies**:
+   ```bash
+   cd Source-Code/ios
+   pod install
+   ```
+2. **Configure signing in Xcode**:
+   - Open `Source-Code/ios/Notiva.xcworkspace` in Xcode.
+   - Select the **Notiva** target → **Signing & Capabilities**: choose your Apple Developer **Team**, verify your **Bundle Identifier**, and configure **Automatically manage signing** (or a Distribution provisioning profile).
+3. **Archive & export**:
+   - Select **Any iOS Device (arm64)** as the build destination.
+   - Run **Product → Archive** in Xcode (which builds using the **Release** configuration), then use Xcode Organizer to validate and distribute to **TestFlight / App Store Connect** or export an `.ipa`.
+   - Alternatively from the CLI:
+     ```bash
+     xcodebuild -workspace Source-Code/ios/Notiva.xcworkspace -scheme Notiva -configuration Release -archivePath build/Notiva.xcarchive archive
+     ```
