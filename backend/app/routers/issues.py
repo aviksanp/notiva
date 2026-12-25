@@ -1,6 +1,6 @@
 """Community-scoped issue reporting, assignment, status updates, and history APIs."""
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, selectinload
 
@@ -21,6 +21,7 @@ from app.schemas import (
     IssueStatusHistoryResponse,
     IssueStatusUpdateRequest,
 )
+from app.services.notifications import dispatch_community_notification
 
 router = APIRouter(
     prefix="/communities/{community_id}/issues",
@@ -178,7 +179,8 @@ def assign_issue(
     community_id: int,
     issue_id: int,
     payload: IssueAssignRequest,
-    _membership: Membership = Depends(require_community_admin),
+    request: Request,
+    membership: Membership = Depends(require_community_admin),
     db: Session = Depends(get_db),
 ) -> Issue:
     """Assign an issue to an active member of the community, or unassign it."""
@@ -202,6 +204,16 @@ def assign_issue(
 
     issue.assigned_to_id = payload.assigned_to_id
     db.commit()
+    if payload.assigned_to_id is not None and payload.assigned_to_id != membership.user_id:
+        dispatch_community_notification(
+            db,
+            community_id,
+            [payload.assigned_to_id],
+            notification_type="issue_assigned",
+            title=f"Issue Assigned: {issue.title}",
+            body="You have been assigned to a community issue.",
+            push_dispatcher=getattr(request.app.state, "push_dispatcher", None),
+        )
     db.expire_all()
     return _get_scoped_issue(db, community_id, issue.id)
 
@@ -215,6 +227,7 @@ def update_issue_status(
     community_id: int,
     issue_id: int,
     payload: IssueStatusUpdateRequest,
+    request: Request,
     membership: Membership = Depends(require_community_member),
     db: Session = Depends(get_db),
 ) -> Issue:
@@ -245,6 +258,20 @@ def update_issue_status(
     )
     db.add(history_entry)
     db.commit()
+    recipients = [
+        uid
+        for uid in (issue.reporter_id, issue.assigned_to_id)
+        if uid is not None and uid != membership.user_id
+    ]
+    dispatch_community_notification(
+        db,
+        community_id,
+        recipients,
+        notification_type="issue_status",
+        title=f"Issue Updated: {issue.title}",
+        body=f"Status changed from {previous_status} to {payload.status}.",
+        push_dispatcher=getattr(request.app.state, "push_dispatcher", None),
+    )
     db.expire_all()
     return _get_scoped_issue(db, community_id, issue.id)
 

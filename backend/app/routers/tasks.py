@@ -1,6 +1,6 @@
 """Community-scoped task read, organizer management, and status update APIs."""
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, selectinload
 
@@ -14,6 +14,7 @@ from app.schemas import (
     TaskStatusUpdateRequest,
     TaskUpdateRequest,
 )
+from app.services.notifications import dispatch_community_notification
 
 router = APIRouter(
     prefix="/communities/{community_id}/tasks",
@@ -161,6 +162,7 @@ def get_community_task(
 def create_community_task(
     community_id: int,
     payload: TaskCreateRequest,
+    request: Request,
     membership: Membership = Depends(require_community_admin),
     db: Session = Depends(get_db),
 ) -> Task:
@@ -181,6 +183,16 @@ def create_community_task(
     )
     db.add(task)
     db.commit()
+    if payload.assigned_to_id is not None and payload.assigned_to_id != membership.user_id:
+        dispatch_community_notification(
+            db,
+            community_id,
+            [payload.assigned_to_id],
+            notification_type="task_assigned",
+            title=f"Task Assigned: {task.title}",
+            body="You have been assigned a new community task.",
+            push_dispatcher=getattr(request.app.state, "push_dispatcher", None),
+        )
     return _get_scoped_task(db, community_id, task.id)
 
 
@@ -221,7 +233,8 @@ def assign_community_task(
     community_id: int,
     task_id: int,
     payload: TaskAssignRequest,
-    _membership: Membership = Depends(require_community_admin),
+    request: Request,
+    membership: Membership = Depends(require_community_admin),
     db: Session = Depends(get_db),
 ) -> Task:
     """Assign a task to an active community member, or unassign it."""
@@ -229,6 +242,16 @@ def assign_community_task(
     _validate_assignee(db, community_id, payload.assigned_to_id)
     task.assigned_to_id = payload.assigned_to_id
     db.commit()
+    if payload.assigned_to_id is not None and payload.assigned_to_id != membership.user_id:
+        dispatch_community_notification(
+            db,
+            community_id,
+            [payload.assigned_to_id],
+            notification_type="task_assigned",
+            title=f"Task Assigned: {task.title}",
+            body="You have been assigned to a community task.",
+            push_dispatcher=getattr(request.app.state, "push_dispatcher", None),
+        )
     db.expire_all()
     return _get_scoped_task(db, community_id, task.id)
 
@@ -242,6 +265,7 @@ def update_community_task_status(
     community_id: int,
     task_id: int,
     payload: TaskStatusUpdateRequest,
+    request: Request,
     membership: Membership = Depends(require_community_member),
     db: Session = Depends(get_db),
 ) -> Task:
@@ -255,5 +279,19 @@ def update_community_task_status(
 
     task.status = payload.status
     db.commit()
+    recipients = [
+        uid
+        for uid in (task.created_by_id, task.assigned_to_id)
+        if uid is not None and uid != membership.user_id
+    ]
+    dispatch_community_notification(
+        db,
+        community_id,
+        recipients,
+        notification_type="task_status",
+        title=f"Task Updated: {task.title}",
+        body=f"Task status changed to {payload.status}.",
+        push_dispatcher=getattr(request.app.state, "push_dispatcher", None),
+    )
     db.expire_all()
     return _get_scoped_task(db, community_id, task.id)

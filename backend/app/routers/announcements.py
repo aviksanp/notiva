@@ -2,7 +2,7 @@
 
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
@@ -13,6 +13,10 @@ from app.schemas import (
     AnnouncementCreateRequest,
     AnnouncementResponse,
     AnnouncementUpdateRequest,
+)
+from app.services.notifications import (
+    dispatch_community_notification,
+    get_community_member_ids,
 )
 
 router = APIRouter(
@@ -93,6 +97,7 @@ def get_community_announcement(
 def create_community_announcement(
     community_id: int,
     payload: AnnouncementCreateRequest,
+    request: Request,
     membership: Membership = Depends(require_community_admin),
     db: Session = Depends(get_db),
 ) -> Announcement:
@@ -113,6 +118,19 @@ def create_community_announcement(
     )
     db.add(announcement)
     db.commit()
+    if payload.publish:
+        recipients = get_community_member_ids(
+            db, community_id, exclude_user_id=membership.user_id
+        )
+        dispatch_community_notification(
+            db,
+            community_id,
+            recipients,
+            notification_type="announcement",
+            title=f"New Announcement: {announcement.title}",
+            body=announcement.body[:160],
+            push_dispatcher=getattr(request.app.state, "push_dispatcher", None),
+        )
     return _get_scoped_announcement(db, community_id, announcement.id)
 
 
@@ -149,7 +167,8 @@ def update_community_announcement(
 def publish_community_announcement(
     community_id: int,
     announcement_id: int,
-    _membership: Membership = Depends(require_community_admin),
+    request: Request,
+    membership: Membership = Depends(require_community_admin),
     db: Session = Depends(get_db),
 ) -> Announcement:
     """Transition an announcement to published status."""
@@ -160,6 +179,18 @@ def publish_community_announcement(
     )
     announcement.archived_at = None
     db.commit()
+    recipients = get_community_member_ids(
+        db, community_id, exclude_user_id=membership.user_id
+    )
+    dispatch_community_notification(
+        db,
+        community_id,
+        recipients,
+        notification_type="announcement",
+        title=f"New Announcement: {announcement.title}",
+        body=announcement.body[:160],
+        push_dispatcher=getattr(request.app.state, "push_dispatcher", None),
+    )
     return _get_scoped_announcement(db, community_id, announcement.id)
 
 

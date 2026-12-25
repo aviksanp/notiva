@@ -2,7 +2,7 @@
 
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
@@ -15,6 +15,10 @@ from app.schemas import (
     EventRegistrationResponse,
     EventResponse,
     EventUpdateRequest,
+)
+from app.services.notifications import (
+    dispatch_community_notification,
+    get_community_member_ids,
 )
 
 router = APIRouter(
@@ -112,6 +116,7 @@ def get_community_event(
 def create_community_event(
     community_id: int,
     payload: EventCreateRequest,
+    request: Request,
     membership: Membership = Depends(require_community_admin),
     db: Session = Depends(get_db),
 ) -> EventResponse:
@@ -134,6 +139,18 @@ def create_community_event(
     )
     db.add(event)
     db.commit()
+    recipients = get_community_member_ids(
+        db, community_id, exclude_user_id=membership.user_id
+    )
+    dispatch_community_notification(
+        db,
+        community_id,
+        recipients,
+        notification_type="event",
+        title=f"New Event: {event.title}",
+        body=event.location or "A new community event has been scheduled.",
+        push_dispatcher=getattr(request.app.state, "push_dispatcher", None),
+    )
     refreshed = _get_scoped_event(db, community_id, event.id)
     return _serialize_event(refreshed, membership.user_id)
 
@@ -190,6 +207,7 @@ def update_community_event(
 def cancel_community_event(
     community_id: int,
     event_id: int,
+    request: Request,
     membership: Membership = Depends(require_community_admin),
     db: Session = Depends(get_db),
 ) -> EventResponse:
@@ -198,6 +216,25 @@ def cancel_community_event(
     event.is_cancelled = True
     event.cancelled_at = event.cancelled_at or datetime.now(timezone.utc)
     db.commit()
+    registered_ids = [
+        reg.user_id
+        for reg in event.registrations
+        if reg.status
+        in {
+            RegistrationStatus.REGISTERED.value,
+            RegistrationStatus.WAITLISTED.value,
+        }
+        and reg.user_id != membership.user_id
+    ]
+    dispatch_community_notification(
+        db,
+        community_id,
+        registered_ids,
+        notification_type="event_cancelled",
+        title=f"Event Cancelled: {event.title}",
+        body="This community event has been cancelled.",
+        push_dispatcher=getattr(request.app.state, "push_dispatcher", None),
+    )
     refreshed = _get_scoped_event(db, community_id, event.id)
     return _serialize_event(refreshed, membership.user_id)
 

@@ -23,6 +23,7 @@ from app.routers.issues import router as issues_router
 from app.routers.notifications import router as notifications_router
 from app.routers.tasks import router as tasks_router
 from app.routers.users import router as users_router
+from app.services.notifications import LoggingPushDispatcher
 
 logger = logging.getLogger("notiva.api")
 
@@ -78,6 +79,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     application.state.settings = resolved_settings
+    application.state.push_dispatcher = LoggingPushDispatcher()
     application.include_router(auth_router)
     application.include_router(communities_router)
     application.include_router(announcements_router)
