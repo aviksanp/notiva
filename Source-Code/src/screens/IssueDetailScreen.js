@@ -49,6 +49,9 @@ export function IssueDetailScreen({
   }, [loadDetail]);
 
   const handleStatusUpdate = async nextStatus => {
+    if (updating) {
+      return;
+    }
     setUpdating(true);
     setFeedback(null);
     try {

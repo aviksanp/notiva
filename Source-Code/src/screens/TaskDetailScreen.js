@@ -62,6 +62,9 @@ export function TaskDetailScreen({
   }, [loadDetail]);
 
   const handleAssign = async assignedToId => {
+    if (actionBusy) {
+      return;
+    }
     setActionBusy(true);
     setFeedback(null);
     try {
@@ -88,6 +91,9 @@ export function TaskDetailScreen({
   };
 
   const handleStatusChange = async nextStatus => {
+    if (actionBusy) {
+      return;
+    }
     setActionBusy(true);
     setFeedback(null);
     try {

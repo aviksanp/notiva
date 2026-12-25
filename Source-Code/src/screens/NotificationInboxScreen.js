@@ -43,12 +43,15 @@ export function NotificationInboxScreen({
   }, [loadNotifications]);
 
   const handleMarkAllRead = async () => {
+    if (busyAll) {
+      return;
+    }
     setBusyAll(true);
     try {
       await markAllNotificationsRead();
       setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
-    } catch {
-      // Keep existing state if request fails
+    } catch (err) {
+      setError(err?.message || 'Unable to mark notifications as read.');
     } finally {
       setBusyAll(false);
     }

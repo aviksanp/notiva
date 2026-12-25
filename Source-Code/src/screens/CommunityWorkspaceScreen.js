@@ -49,8 +49,16 @@ export function CommunityWorkspaceScreen({
 
   const communityName =
     membership.community?.name || `Community #${membership.community_id}`;
-  const isAdminOrOwner =
-    membership.role === 'owner' || membership.role === 'admin';
+
+  const handleSelectTab = tabKey => {
+    setActiveModule(tabKey);
+    setSelectedNoticeId(null);
+    setSelectedEventId(null);
+    setSelectedResident(null);
+    setIssueView('list');
+    setSelectedIssueId(null);
+    setSelectedTaskId(null);
+  };
 
   return (
     <View
@@ -70,7 +78,8 @@ export function CommunityWorkspaceScreen({
           <Text
             style={[
               typography.label,
-              { color: colors.primary, textTransform: 'uppercase' },
+              styles.roleLabel,
+              { color: colors.primary },
             ]}>
             {membership.role}
           </Text>
@@ -226,13 +235,11 @@ export function CommunityWorkspaceScreen({
               testID={`tab-${mod.key}`}
               accessibilityRole="tab"
               accessibilityState={{ selected: isActive }}
-              onPress={() => setActiveModule(mod.key)}
+              onPress={() => handleSelectTab(mod.key)}
               style={[
                 styles.tabItem,
+                isActive && { backgroundColor: colors.surfaceElevated },
                 {
-                  backgroundColor: isActive
-                    ? colors.surfaceElevated
-                    : 'transparent',
                   borderRadius: radii.md,
                   paddingVertical: spacing.sm,
                 },
@@ -266,6 +273,9 @@ const styles = StyleSheet.create({
   },
   topBarText: {
     flex: 1,
+  },
+  roleLabel: {
+    textTransform: 'uppercase',
   },
   topBarActions: {
     flexDirection: 'row',

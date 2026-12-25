@@ -46,11 +46,13 @@ export function ProfileSettingsScreen({ user, onBack }) {
     tasks_enabled: true,
   });
   const [loadingPrefs, setLoadingPrefs] = useState(true);
+  const [prefsLoadError, setPrefsLoadError] = useState(null);
   const [savingPrefs, setSavingPrefs] = useState(false);
   const [prefsFeedback, setPrefsFeedback] = useState(null);
 
   const loadPrefs = useCallback(async () => {
     setLoadingPrefs(true);
+    setPrefsLoadError(null);
     try {
       const data = await fetchNotificationPreferences();
       if (data) {
@@ -63,10 +65,9 @@ export function ProfileSettingsScreen({ user, onBack }) {
         });
       }
     } catch (err) {
-      setPrefsFeedback({
-        type: 'error',
-        message: err?.message || 'Unable to load notification preferences.',
-      });
+      setPrefsLoadError(
+        err?.message || 'Unable to load notification preferences.',
+      );
     } finally {
       setLoadingPrefs(false);
     }
@@ -77,6 +78,9 @@ export function ProfileSettingsScreen({ user, onBack }) {
   }, [loadPrefs]);
 
   const handleSaveProfile = async () => {
+    if (savingProfile) {
+      return;
+    }
     const errMsg = validateUsername(username);
     setUsernameError(errMsg);
     if (errMsg) {
@@ -114,6 +118,9 @@ export function ProfileSettingsScreen({ user, onBack }) {
   };
 
   const handleSavePrefs = async () => {
+    if (savingPrefs) {
+      return;
+    }
     setSavingPrefs(true);
     setPrefsFeedback(null);
     try {
@@ -297,6 +304,22 @@ export function ProfileSettingsScreen({ user, onBack }) {
             message="Loading preferences..."
             testID="prefs-loading"
           />
+        ) : prefsLoadError ? (
+          <View testID="prefs-error">
+            <Text
+              style={[
+                typography.body,
+                { color: colors.danger, marginBottom: spacing.md },
+              ]}>
+              {prefsLoadError}
+            </Text>
+            <AppButton
+              testID="prefs-retry-btn"
+              title="Retry"
+              variant="secondary"
+              onPress={loadPrefs}
+            />
+          </View>
         ) : (
           <View>
             {PREF_ITEMS.map(item => (
@@ -308,6 +331,7 @@ export function ProfileSettingsScreen({ user, onBack }) {
                 </Text>
                 <Switch
                   testID={item.testID}
+                  disabled={savingPrefs}
                   value={prefs[item.key]}
                   onValueChange={val =>
                     setPrefs(prev => ({ ...prev, [item.key]: val }))

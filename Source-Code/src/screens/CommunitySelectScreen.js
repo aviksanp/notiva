@@ -112,7 +112,8 @@ export function CommunitySelectScreen({
                 <Text
                   style={[
                     typography.label,
-                    { color: colors.primary, textTransform: 'uppercase' },
+                    styles.roleLabel,
+                    { color: colors.primary },
                   ]}>
                   {item.role}
                 </Text>
@@ -174,5 +175,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+  },
+  roleLabel: {
+    textTransform: 'uppercase',
   },
 });

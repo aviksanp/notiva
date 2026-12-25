@@ -4,7 +4,7 @@
  * @format
  */
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -24,8 +24,12 @@ export function SignInScreen({ onNavigateToRegister, onSignIn }) {
   const [errors, setErrors] = useState({});
   const [feedback, setFeedback] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
 
   const handleSubmit = async () => {
+    if (submittingRef.current || submitting) {
+      return;
+    }
     const result = validateSignInForm({ email, password });
     setErrors(result.errors);
     if (!result.isValid) {
@@ -36,6 +40,7 @@ export function SignInScreen({ onNavigateToRegister, onSignIn }) {
       return;
     }
 
+    submittingRef.current = true;
     setSubmitting(true);
     setFeedback(null);
     try {
@@ -52,6 +57,7 @@ export function SignInScreen({ onNavigateToRegister, onSignIn }) {
         message: err?.message || 'Unable to sign in. Please try again.',
       });
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };

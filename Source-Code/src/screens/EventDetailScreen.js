@@ -40,6 +40,9 @@ export function EventDetailScreen({ communityId, eventId, onBack }) {
   }, [loadDetail]);
 
   const handleRegister = async () => {
+    if (actionBusy) {
+      return;
+    }
     setActionBusy(true);
     setFeedback(null);
     try {
@@ -64,6 +67,9 @@ export function EventDetailScreen({ communityId, eventId, onBack }) {
   };
 
   const handleCancelRegistration = async () => {
+    if (actionBusy) {
+      return;
+    }
     setActionBusy(true);
     setFeedback(null);
     try {

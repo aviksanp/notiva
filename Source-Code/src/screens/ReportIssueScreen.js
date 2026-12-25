@@ -23,6 +23,9 @@ export function ReportIssueScreen({ communityId, onBack, onCreated }) {
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async () => {
+    if (submitting) {
+      return;
+    }
     const nextErrors = {};
     if (!title.trim()) {
       nextErrors.title = 'Title is required.';
