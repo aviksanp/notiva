@@ -17,6 +17,11 @@ import {
   loadAuthSession,
   saveAuthSession,
 } from '../storage/authStorage';
+import {
+  subscribeTokenRefresh,
+  syncDevicePushToken,
+  unregisterCurrentDeviceToken,
+} from '../services/pushNotifications';
 
 const AuthContext = createContext(null);
 
@@ -89,7 +94,23 @@ export function AuthProvider({ children }) {
     return signIn({ email, password });
   };
 
+  const isAuthenticated = Boolean(user && accessToken);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      return undefined;
+    }
+    syncDevicePushToken().catch(() => {});
+    const unsubscribe = subscribeTokenRefresh();
+    return () => {
+      if (typeof unsubscribe === 'function') {
+        unsubscribe();
+      }
+    };
+  }, [isAuthenticated]);
+
   const signOut = async () => {
+    await unregisterCurrentDeviceToken();
     clearAuthToken();
     await clearAuthSession();
     setAccessToken(null);
@@ -102,7 +123,7 @@ export function AuthProvider({ children }) {
         user,
         accessToken,
         restoring,
-        isAuthenticated: Boolean(user && accessToken),
+        isAuthenticated,
         signIn,
         register,
         signOut,
