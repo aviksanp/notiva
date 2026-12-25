@@ -32,11 +32,13 @@ const MODULES = [
 export function CommunityWorkspaceScreen({
   membership,
   user,
+  initialModule = 'notes',
   onSwitchCommunity,
+  onOpenInbox,
   onSignOut,
 }) {
   const { colors, radii, spacing, typography } = useTheme();
-  const [activeModule, setActiveModule] = useState('notes');
+  const [activeModule, setActiveModule] = useState(initialModule);
   const [selectedNoticeId, setSelectedNoticeId] = useState(null);
   const [selectedEventId, setSelectedEventId] = useState(null);
   const [selectedResident, setSelectedResident] = useState(null);
@@ -76,6 +78,16 @@ export function CommunityWorkspaceScreen({
           </Text>
         </View>
         <View style={styles.topBarActions}>
+          {onOpenInbox ? (
+            <AppButton
+              testID="open-inbox-btn"
+              title="Inbox"
+              variant="ghost"
+              size="sm"
+              onPress={onOpenInbox}
+              style={{ marginRight: spacing.xs }}
+            />
+          ) : null}
           <AppButton
             testID="switch-community-btn"
             title="Switch"

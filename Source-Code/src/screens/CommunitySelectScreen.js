@@ -16,6 +16,7 @@ export function CommunitySelectScreen({
   error,
   onRetry,
   onSelectMembership,
+  onOpenInbox,
   onSignOut,
 }) {
   const { colors, radii, spacing, typography } = useTheme();
@@ -129,6 +130,17 @@ export function CommunitySelectScreen({
           ))
         )}
       </View>
+
+      {onOpenInbox ? (
+        <AppButton
+          testID="open-inbox-btn"
+          title="Notification Inbox"
+          variant="secondary"
+          onPress={onOpenInbox}
+          fullWidth
+          style={{ marginBottom: spacing.md }}
+        />
+      ) : null}
 
       <AppButton
         testID="signout-btn"
