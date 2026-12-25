@@ -37,3 +37,16 @@ export async function markAllNotificationsRead() {
   const response = await apiClient.post('/notifications/read-all');
   return response.data;
 }
+
+export async function fetchNotificationPreferences() {
+  const response = await apiClient.get('/users/me/notification-preferences');
+  return response.data;
+}
+
+export async function updateNotificationPreferences(preferences) {
+  const response = await apiClient.put(
+    '/users/me/notification-preferences',
+    preferences,
+  );
+  return response.data;
+}

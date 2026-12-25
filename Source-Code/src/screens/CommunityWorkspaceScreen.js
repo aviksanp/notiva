@@ -19,6 +19,7 @@ import { IssueDetailScreen } from './IssueDetailScreen';
 import { ReportIssueScreen } from './ReportIssueScreen';
 import { TaskDetailScreen } from './TaskDetailScreen';
 import { TaskListScreen } from './TaskListScreen';
+import { ProfileSettingsScreen } from './ProfileSettingsScreen';
 
 const MODULES = [
   { key: 'notes', label: 'Notices' },
@@ -203,30 +204,7 @@ export function CommunityWorkspaceScreen({
         ) : null}
 
         {activeModule === 'settings' ? (
-          <View
-            testID="module-settings"
-            style={[
-              styles.moduleCard,
-              {
-                backgroundColor: colors.surface,
-                borderColor: colors.border,
-                borderRadius: radii.lg,
-                padding: spacing.lg,
-              },
-            ]}>
-            <Text style={[typography.h2, { color: colors.textPrimary }]}>
-              Community Settings
-            </Text>
-            <Text
-              style={[
-                typography.body,
-                { color: colors.textSecondary, marginTop: spacing.sm },
-              ]}>
-              {isAdminOrOwner
-                ? `You have ${membership.role} permissions to manage ${communityName}.`
-                : `You have member access in ${communityName}.`}
-            </Text>
-          </View>
+          <ProfileSettingsScreen user={user} />
         ) : null}
       </ScrollView>
 

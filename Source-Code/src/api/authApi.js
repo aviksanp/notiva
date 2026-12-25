@@ -38,3 +38,11 @@ export async function fetchMyMemberships() {
   const response = await apiClient.get('/users/me/memberships');
   return response.data;
 }
+
+export async function updateMyProfile({ username, fullName }) {
+  const response = await apiClient.patch('/users/me', {
+    username,
+    full_name: fullName,
+  });
+  return response.data;
+}

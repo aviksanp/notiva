@@ -11,6 +11,7 @@ import {
   loginAccount,
   registerAccount,
   setAuthToken,
+  updateMyProfile,
 } from '../api';
 import {
   clearAuthSession,
@@ -94,6 +95,15 @@ export function AuthProvider({ children }) {
     return signIn({ email, password });
   };
 
+  const updateProfile = async ({ username, fullName }) => {
+    const updatedUser = await updateMyProfile({ username, fullName });
+    setUser(updatedUser);
+    if (accessToken) {
+      await saveAuthSession({ accessToken, user: updatedUser });
+    }
+    return updatedUser;
+  };
+
   const isAuthenticated = Boolean(user && accessToken);
 
   useEffect(() => {
@@ -126,6 +136,7 @@ export function AuthProvider({ children }) {
         isAuthenticated,
         signIn,
         register,
+        updateProfile,
         signOut,
       }}>
       {children}

@@ -403,3 +403,43 @@ class NotificationsReadAllResponse(BaseModel):
     """Summary returned when marking all notifications as read."""
 
     updated: int
+
+
+class UserProfileUpdateRequest(BaseModel):
+    """Permitted profile fields a signed-in user may update."""
+
+    username: str | None = Field(
+        default=None,
+        min_length=3,
+        max_length=50,
+        pattern=r"^[a-zA-Z0-9_.-]+$",
+    )
+    full_name: str | None = Field(default=None, max_length=120)
+
+    @field_validator("username")
+    @classmethod
+    def strip_username(cls, value: str | None) -> str | None:
+        return value.strip() if value is not None else None
+
+
+class NotificationPreferenceUpdateRequest(BaseModel):
+    """Payload for updating a user's notification preferences."""
+
+    push_enabled: bool | None = None
+    announcements_enabled: bool | None = None
+    events_enabled: bool | None = None
+    issues_enabled: bool | None = None
+    tasks_enabled: bool | None = None
+
+
+class NotificationPreferenceResponse(BaseModel):
+    """Persisted notification preferences for the signed-in user."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    push_enabled: bool
+    announcements_enabled: bool
+    events_enabled: bool
+    issues_enabled: bool
+    tasks_enabled: bool
+    updated_at: datetime | None = None

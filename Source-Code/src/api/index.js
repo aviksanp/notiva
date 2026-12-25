@@ -16,6 +16,7 @@ export {
   fetchMyMemberships,
   loginAccount,
   registerAccount,
+  updateMyProfile,
 } from './authApi';
 export {
   fetchAnnouncementDetail,
@@ -41,9 +42,11 @@ export {
   updateCommunityTaskStatus,
 } from './tasksApi';
 export {
+  fetchNotificationPreferences,
   fetchNotifications,
   markAllNotificationsRead,
   markNotificationRead,
   registerDeviceToken,
   unregisterDeviceToken,
+  updateNotificationPreferences,
 } from './notificationsApi';
